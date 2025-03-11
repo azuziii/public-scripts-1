@@ -10,7 +10,7 @@ minFoodLevel = 14
 mainSlot = 1
 
 minZ = -5530
-maxZ = -5422
+maxZ = -5421
 
 minX = -2338
 maxX = -2218
@@ -48,18 +48,18 @@ function checkManualAbort() {
 
 function chopSouth()
 {
-        dropWood()
         Chat.log("ChopSouth")
         grabAxe()
         attemptwalk = 0
-        p.lookAt(-35,60)
+        lookAt(14.2,60)
         Time.sleep(500)
-        p.lookAt(0,0)
+        lookAt(0,0)
         Time.sleep(1000)
         targetFeetZ = getZ()
         feetZGoal = targetFeetZ + 1;
-        while (targetFeetZ < feetZGoal)
+        while (targetFeetZ < feetZGoal && botMode != "terminate")
         {
+            checkFell()
             KeyBind.keyBind("key.forward", true)
             Time.sleep(5)
             targetFeetZ = getZ()
@@ -72,17 +72,17 @@ function chopSouth()
             }
         }
 
-    p.lookAt(0,-90)
+    lookAt(0,-90)
     Time.sleep(2500)
 
-    p.lookAt(0,90)
+    lookAt(0,90)
     KeyBind.keyBind("key.attack", false);
     grabSapling()
     KeyBind.keyBind("key.use", true);
     Time.sleep(300)
     KeyBind.keyBind("key.use", false);
 
-    p.lookAt(0,0)
+    lookAt(0,0)
 }
 
 function checkFell() {
@@ -94,19 +94,103 @@ function checkFell() {
     }
 }
 
+
+function lookAt(yaw, pitch, frac = 0.3) {
+
+
+    const lerp = (a, b, f) => {
+        return Math.fround(a + f * (b - a));
+    };
+
+    const round = (n, d) => {
+        const pwr = Math.pow(10, d);
+        return Math.round((n + Number.EPSILON) * pwr) / pwr;
+    };
+
+    yaw = round(yaw, 1);
+    pitch = round(pitch, 1);
+
+    // the "plyr" variable isn't needed if you have one defined already and change the instances of "plyr" here to that variable
+    const plyr = Player.getPlayer();
+    const plyrRaw = plyr.getRaw();
+    
+    let currYaw = plyr.getYaw();
+    let currPitch = plyr.getPitch();
+
+    const deltaYaw = yaw - currYaw;
+    currYaw = deltaYaw > 180 ? currYaw + 360 : deltaYaw < -180 ? currYaw - 360 : currYaw;
+
+    while (round(currYaw, 1) !== yaw || round(currPitch, 1) !== pitch) {
+        currYaw = lerp(currYaw, yaw, frac);
+        currPitch = lerp(currPitch, pitch, frac);
+        
+        // support forge and fabric, raw methods to set yaw and pitch
+        try {
+            plyrRaw.method_36456(currYaw);
+            plyrRaw.method_36457(currPitch);
+        } catch {
+            plyrRaw.m_146922_(currYaw);
+            plyrRaw.m_146926_(currPitch);
+        }
+        
+        Time.sleep(5);
+    }
+    Time.sleep(10)
+}
+
+/*
 function dropWood() {
+    KeyBind.keyBind("key.attack", false);
     p.lookAt(-133,60)
     depositableItems= ["minecraft:spruce_log","minecraft:stick","minecraft:spruce_leaves"]
     for (let v = 10; v <= 45; v++) { // Loop over whole inventory
         while (depositableItems.includes(Player.openInventory().getSlot(v).getItemId())) {
             //Player.openInventory().dropSlot(v)
-            Time.sleep(30)
+            Time.sleep(150)
+            const inv = Player.openInventory();
+            inv.click(v);
+            Time.sleep(150)
+            inv.click(-999)
+        }
+    }
+    KeyBind.keyBind("key.attack", true);
+}*/
+
+function dropWood() {
+    KeyBind.keyBind("key.forward", false)
+    lookAt(-133,60)
+    depositableItems= ["minecraft:spruce_log"]
+    for (let v = 10; v <= 45; v++) { // Loop over whole inventory
+        while (depositableItems.includes(Player.openInventory().getSlot(v).getItemId())) {
+            //Player.openInventory().dropSlot(v)
+            Time.sleep(60)
             const inv = Player.openInventory();
             inv.click(v);
             inv.click(-999)
         }
     }
+    Time.sleep(200)
+    KeyBind.keyBind("key.attack", true);
 }
+
+/*
+const inv = Player.openInventory();
+const toDump = ["minecraft:spruce_log","minecraft:stick","minecraft:spruce_leaves"]
+
+function dropWood() {
+    KeyBind.keyBind("key.attack", false);
+    p.lookAt(-133,60)
+    for (let i = 9; i < 45 ; i++) {
+        if (toDump.includes(inv.getSlot(i).getItemID())) {
+                inv.dropSlot(i)
+                Time.sleep(200)
+            }
+        }
+    Time.sleep(200)
+    KeyBind.keyBind("key.attack", true);
+}
+*/
+
 
 
 function getX() 
@@ -130,6 +214,7 @@ function checkRowEnd() {
     {
         KeyBind.keyBind("key.forward", false)
         Chat.log("ROW ENDED")
+        dropWood()
         botMode = "mainNorth"
     }
 }
@@ -138,23 +223,25 @@ function checkRowStart() {
     z = p.getPos().z
     if (z <= minZ)
     {
-        while (z > -5533.5)
+        while (z > -5532.5)
         {
             KeyBind.keyBind("key.forward", true)
             KeyBind.keyBind("key.sneak", true)
             Time.sleep(10)
             z = p.getPos().z
         }
-        p.lookAt(-90,0)
+        lookAt(-90,0)
         x = getX()
         x4 = x+4
         while (x < x4)
         {
+            KeyBind.keyBind("key.attack", true)
             KeyBind.keyBind("key.forward", true)
             KeyBind.keyBind("key.sneak", true)
             Time.sleep(10)
             x = getX()
         }
+        KeyBind.keyBind("key.attack", false)
         KeyBind.keyBind("key.sneak", false)
         x = getX()
         if (x >= maxX)
@@ -226,6 +313,17 @@ function grabSapling() {
     // Loop through hotbar, stop if end reached or pickaxe is found
     let inv = Player.openInventory()
     
+    for (i = 9; i <= 34 && !pickFound; i++) {//Patar15 was here 12/27/2023 Now checks off hand for block
+        // If a pickaxe block is found in the inventory, select it and terminate loop
+        if (pickaxeItems.includes(inv.getSlot(i).getItemId())) {
+            
+            pickFound = false
+            inv.swap(i,mainSlot)
+            inv.setSelectedHotbarSlotIndex(i)
+            Time.sleep(50)
+
+        }
+    }
     for (i = 0; i <= 9 && !pickFound; i++) {
         // If a pickaxe is found in the hotbar, select it and terminate loop
         if (pickaxeItems.includes(inv.getSlot(i+36).getItemId())) {
@@ -233,17 +331,7 @@ function grabSapling() {
                 inv.setSelectedHotbarSlotIndex(i);
         }
     }
-    for (i = 9; i <= 34 && !pickFound; i++) {//Patar15 was here 12/27/2023 Now checks off hand for block
-        // If a pickaxe block is found in the inventory, select it and terminate loop
-        if (pickaxeItems.includes(inv.getSlot(i).getItemId())) {
 
-            pickFound = true
-            inv.setSelectedHotbarSlotIndex(i);
-            
-            pickFound = true
-            inv.swap(i,mainSlot)
-        }
-    }
     if (!pickFound) {
         terminateReason = 'Could not find shears in inventory.'//Patar15 was here 12/27/2023
         botMode = "terminate"
@@ -302,18 +390,18 @@ if (p.getFoodLevel() < minFoodLevel) {
 function face() {
     if (botMode == "MainSouth")
     {
-        p.lookAt(0,0)
+        lookAt(0,0)
     }
 
     if (botMode == "MainNorth")
     {
-        p.lookAt(180,0)
+        lookAt(180,0)
     }
 }
 
 function tickSouth()
 {
-    p.lookAt(0,0)
+    lookAt(0,0)
     grabAxe()
     KeyBind.keyBind("key.forward", true)
     KeyBind.keyBind("key.attack", true)
@@ -329,7 +417,7 @@ function tickSouth()
 
 function tickNorth()
 {
-    p.lookAt(180,0)
+    lookAt(180,0)
     KeyBind.keyBind("key.forward", true)
     KeyBind.keyBind("key.attack", false)
     checkRowStart()
