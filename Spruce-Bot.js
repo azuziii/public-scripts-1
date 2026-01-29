@@ -333,7 +333,7 @@ function grabSapling() {
     }
 
     if (!pickFound) {
-        terminateReason = 'Could not find shears in inventory.'//Patar15 was here 12/27/2023
+        terminateReason = 'Could not find spruce saplings in inventory.'//Patar15 was here 12/27/2023
         botMode = "terminate"
     }
 }
